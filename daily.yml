@@ -1,0 +1,24 @@
+name: Daily oil sentiment email
+on:
+  schedule:
+    - cron: "30 3 * * 1-5"      # 03:30 UTC = 09:00 IST, weekdays
+  workflow_dispatch: {}
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: pip install -r requirements.txt
+      - run: python run_agent.py
+        env:
+          EMAIL_ADDRESS: ${{ secrets.EMAIL_ADDRESS }}
+          EMAIL_APP_PASSWORD: ${{ secrets.EMAIL_APP_PASSWORD }}
+          EMAIL_TO: ${{ secrets.EMAIL_TO }}
+      - name: Commit history
+        run: |
+          git config user.name "oil-bot"; git config user.email "bot@users.noreply.github.com"
+          git add sentiment_history.csv && git commit -m "Daily sentiment" || echo "nothing"; git push || true
